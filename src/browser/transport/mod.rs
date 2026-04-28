@@ -326,7 +326,14 @@ impl Transport {
                                             event_string.chars().take(400).collect::<String>(),
                                             err
                                         );
-                                        break;
+                                        // A SendError means the browser event loop's Receiver
+                                        // was dropped (e.g. it timed out waiting for events),
+                                        // but the underlying WebSocket connection is still alive.
+                                        // Breaking here kills the whole transport and cascades
+                                        // into a CDP connection crash — `continue` keeps the
+                                        // transport alive so Sirin's recovery code can handle it.
+                                        // See: https://github.com/Redandan/Sirin/pull/118
+                                        continue;
                                     }
                                 }
                             }
